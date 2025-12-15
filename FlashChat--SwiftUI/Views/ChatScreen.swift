@@ -15,7 +15,6 @@ struct MessageRow: View {
             if !isCurrentUser {
                 avatarView(for: message.senderEmail, color: .yellow)
             }
-            
             VStack(
                 alignment: isCurrentUser ? .trailing : .leading,
                 spacing: 4
@@ -31,7 +30,6 @@ struct MessageRow: View {
                     .font(.caption2)
                     .foregroundColor(.gray)
             }
-            
             if isCurrentUser {
                 avatarView(for: message.senderEmail, color: .orange)
             }
@@ -57,39 +55,70 @@ struct MessageRow: View {
 struct ChatScreen: View {
     @EnvironmentObject var authManager: AuthManager
     @StateObject private var dbManager = DbManager()
-    
-    let gradient = LinearGradient(
-        colors: [Color.orange, Color.yellow],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    @State private var showAttachmentMenu = false
     
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(spacing: 24) {
-                            ForEach(dbManager.messages) { message in
-                                MessageRow(
-                                    message: message,
-                                    currentUserEmail: authManager.userEmail
-                                )
-                                .id(message.id)
+            ZStack(alignment: .bottomLeading) {
+                VStack(spacing: 0) {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(spacing: 24) {
+                                ForEach(dbManager.messages) { message in
+                                    MessageRow(
+                                        message: message,
+                                        currentUserEmail: authManager.userEmail
+                                    )
+                                    .id(message.id)
+                                }
+                            }
+                            .padding(.vertical, 8)
+                        }
+                        .onChange(of: dbManager.messages.count) { _, _ in
+                            if let lastMessage = dbManager.messages.last {
+                                withAnimation {
+                                    proxy.scrollTo(lastMessage.id, anchor: .bottom)
+                                }
                             }
                         }
-                        .padding(.vertical, 8)
                     }
-                    .onChange(of: dbManager.messages.count) { _, _ in
-                        if let lastMessage = dbManager.messages.last {
-                            withAnimation {
-                                proxy.scrollTo(lastMessage.id, anchor: .bottom)
-                            }
-                        }
-                    }
+                    messageInputBar
                 }
                 
-                messageInputBar
+                    // MARK: - // Attachment Menu
+                if showAttachmentMenu {
+                    VStack {
+                        Spacer()
+                        
+                        AttachmentMenuView(
+                            onFileTap: {
+                                print("File selected")
+                                showAttachmentMenu = false
+                            },
+                            onPhotosTap: {
+                                print("Photos selected")
+                                showAttachmentMenu = false
+                            },
+                            onContactTap: {
+                                print("Contact selected")
+                                showAttachmentMenu = false
+                            },
+                            onPollTap: {
+                                print("Poll selected")
+                                showAttachmentMenu = false
+                            },
+                            onEventTap: {
+                                print("Event selected")
+                                showAttachmentMenu = false
+                            }
+                        )
+                        .frame(width: 280)
+                        .padding(.leading, 16)
+                        .padding(.bottom, 80)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                }
             }
             .background(Color.white)
             .navigationTitle("\(authManager.currentUserName)'s Chat")
@@ -103,27 +132,28 @@ struct ChatScreen: View {
                 }
             }
         }
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: showAttachmentMenu)
     }
     
     private var messageInputBar: some View {
         HStack(spacing: 8) {
             Button {
-                    //TODO:
+                showAttachmentMenu.toggle()
             } label: {
-                Image(systemName: "plus")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(gradient)
-                    .padding(6)
-                    .frame(width: 36, height: 36)
-                    .background(Color.white.opacity(1))
-                    .clipShape(Circle())
-                    .padding(6)
-                    .background(Color.white.opacity(0.3))
-                    .clipShape(Circle())
+                ZStack {
+                    Circle()
+                        .fill(.white.opacity(0.3))
+                        .frame(width: 48, height: 48)
+                    
+                    Image(systemName: showAttachmentMenu ? "xmark.circle.fill" : "plus.circle.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundColor(.white)
+                        .frame(width: 36, height: 36)
+                        .rotationEffect(.degrees(showAttachmentMenu ? 90: 0))
+                }
             }
             .frame(width: 48, height: 48)
-            
             TextField("Type a message...", text: $dbManager.messageText, axis: .vertical)
                 .lineLimit(1...4)
                 .padding(.horizontal, 16)
@@ -131,35 +161,40 @@ struct ChatScreen: View {
                 .foregroundColor(.black)
                 .background(Color.white.opacity(0.5))
                 .cornerRadius(20)
+                .onTapGesture {
+                    if showAttachmentMenu {
+                        showAttachmentMenu = false
+                    }
+                }
             Group {
                 if dbManager.messageText.isEmpty {
-                    Image(systemName: "mic.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundStyle(gradient)
-                        .padding(6)
-                        .frame(width: 36, height: 36)
-                        .background(Color.white.opacity(1))
-                        .clipShape(Circle())
-                        .padding(6)
-                        .background(Color.white.opacity(0.3))
-                        .clipShape(Circle())
+                    ZStack {
+                        Circle()
+                            .fill(.white.opacity(0.3))
+                            .frame(width: 48, height: 48)
+                        
+                        Image(systemName: "microphone.circle.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundColor(.white)
+                            .frame(width: 36, height: 36)
+                    }
                 }
                 else {
                     Button {
                         dbManager.sendMessage()
                     } label: {
-                        Image(systemName: "paperplane.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundStyle(gradient)
-                            .padding(6)
-                            .frame(width: 36, height: 36)
-                            .background(Color.white.opacity(1))
-                            .clipShape(Circle())
-                            .padding(6)
-                            .background(Color.white.opacity(0.3))
-                            .clipShape(Circle())
+                        ZStack {
+                            Circle()
+                                .fill(.white.opacity(0.3))
+                                .frame(width: 48, height: 48)
+                            
+                            Image(systemName: "paperplane.circle.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .foregroundColor(.white)
+                                .frame(width: 36, height: 36)
+                        }
                     }
                     .disabled(dbManager.messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
