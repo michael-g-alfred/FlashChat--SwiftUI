@@ -106,7 +106,24 @@ struct ChatScreen: View {
     }
     
     private var messageInputBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
+            Button {
+                    //TODO:
+            } label: {
+                Image(systemName: "plus")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(gradient)
+                    .padding(6)
+                    .frame(width: 36, height: 36)
+                    .background(Color.white.opacity(1))
+                    .clipShape(Circle())
+                    .padding(6)
+                    .background(Color.white.opacity(0.3))
+                    .clipShape(Circle())
+            }
+            .frame(width: 48, height: 48)
+            
             TextField("Type a message...", text: $dbManager.messageText, axis: .vertical)
                 .lineLimit(1...4)
                 .padding(.horizontal, 16)
@@ -114,15 +131,40 @@ struct ChatScreen: View {
                 .foregroundColor(.black)
                 .background(Color.white.opacity(0.5))
                 .cornerRadius(20)
-            
-            Button(action: dbManager.sendMessage) {
-                Image(systemName: "paperplane.fill")
-                    .foregroundStyle(gradient)
-                    .padding(16)
-                    .background(Color.white)
-                    .clipShape(Circle())
+            Group {
+                if dbManager.messageText.isEmpty {
+                    Image(systemName: "mic.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .foregroundStyle(gradient)
+                        .padding(6)
+                        .frame(width: 36, height: 36)
+                        .background(Color.white.opacity(1))
+                        .clipShape(Circle())
+                        .padding(6)
+                        .background(Color.white.opacity(0.3))
+                        .clipShape(Circle())
+                }
+                else {
+                    Button {
+                        dbManager.sendMessage()
+                    } label: {
+                        Image(systemName: "paperplane.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundStyle(gradient)
+                            .padding(6)
+                            .frame(width: 36, height: 36)
+                            .background(Color.white.opacity(1))
+                            .clipShape(Circle())
+                            .padding(6)
+                            .background(Color.white.opacity(0.3))
+                            .clipShape(Circle())
+                    }
+                    .disabled(dbManager.messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
             }
-            .disabled(dbManager.messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .frame(width: 48, height: 48)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
